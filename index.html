@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sports Picks Analyzer</title>
+    <style>
+        :root {
+            --primary-color: #3498db;
+            --secondary-color: #2c3e50;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --light-color: #f8f9fa;
+            --dark-color: #343a40;
+            --favorite-color: #d4e6f7;
+            --underdog-color: #f7d4d4;
+            --draw-color: #f7f4d4;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        h1, h2, h3 {
+            color: var(--secondary-color);
+            margin-top: 30px;
+        }
+        
+        h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        
+        .upload-section {
+            border: 2px dashed var(--primary-color);
+            padding: 30px;
+            text-align: center;
+            margin-bottom: 40px;
+            border-radius: 8px;
+            background-color: var(--light-color);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: var(--secondary-color);
+            background-color: #e9f5ff;
+        }
+        
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+        
+        button:hover {
+            background-color: var(--secondary-color);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        .filter-buttons {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .filter-buttons button {
+            margin-top: 0;
+            padding: 10px 20px;
+        }
+        
+        .filter-buttons button.active {
+            background-color: var(--secondary-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 25px 0;
+            font-size: 15px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.05);
+        }
+        
+        th {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            position: sticky;
+            top: 0;
+        }
+        
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e0e0e0;
+            vertical-align: top;
+        }
+        
+        tr:nth-child(even) {
+            background-color: var(--light-color);
+        }
+        
+        tr:hover {
+            background-color: #e3f2fd;
+        }
+        
+        .correct {
+            color: var(--success-color);
+            font-weight: bold;
+        }
+        
+        .incorrect {
+            color: var(--danger-color);
+            font-weight: bold;
+        }
+        
+        .winner {
+            font-weight: bold;
+            background-color: #e8f8f5;
+        }
+        
+        .draw {
+            background-color: var(--draw-color);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+        
+        .spinner {
+            border: 5px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top: 5px solid var(--primary-color);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .sport-section {
+            margin-bottom: 50px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        
+        .summary-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.08);
+            flex: 1;
+            min-width: 200px;
+            transition: transform 0.3s;
+        }
+        
+        .stat-box:hover {
+            transform: translateY(-5px);
+        }
+        
+        .stat-title {
+            font-size: 15px;
+            color: #7f8c8d;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            margin: 5px 0;
+        }
+        
+        .accuracy-high {
+            color: var(--success-color);
+        }
+        
+        .accuracy-medium {
+            color: var(--warning-color);
+        }
+        
+        .accuracy-low {
+            color: var(--danger-color);
+        }
+        
+        /* Strategy-specific styles */
+        .safe-bet {
+            background-color: #e8f8f5;
+            border-left: 5px solid var(--success-color);
+        }
+        
+        .moderate-bet {
+            background-color: #fef9e7;
+            border-left: 5px solid var(--warning-color);
+        }
+        
+        .risky-bet {
+            background-color: #fdedec;
+            border-left: 5px solid var(--danger-color);
+        }
+        
+        .strategy-tag {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin: 3px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        
+        .tag-ml {
+            background-color: #d6eaf8;
+            color: #2874a6;
+        }
+        
+        .tag-rl {
+            background-color: #d5f5e3;
+            color: #1e8449;
+        }
+        
+        .tag-total {
+            background-color: #fadbd8;
+            color: #922b21;
+        }
+        
+        .tag-dc {
+            background-color: #f4ecf7;
+            color: #6c3483;
+        }
+        
+        .strategy-tooltip {
+            position: relative;
+            display: inline-block;
+            cursor: help;
+        }
+        
+        .strategy-tooltip .tooltiptext {
+            visibility: hidden;
+            width: 300px;
+            background-color: var(--secondary-color);
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 12px;
+            position: absolute;
+            z-index: 1;
+            bottom: 125%;
+            left: 50%;
+            margin-left: -150px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            font-size: 14px;
+            line-height: 1.5;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .strategy-tooltip:hover .tooltiptext {
+            visibility: visible;
+            opacity: 1;
+        }
+        
+        .strategy-summary {
+            background-color: var(--light-color);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border-left: 5px solid var(--primary-color);
+        }
+        
+        .strategy-summary h4 {
+            margin-top: 0;
+            color: var(--secondary-color);
+            font-size: 1.2rem;
+        }
+        
+        .strategy-summary ul {
+            margin-bottom: 0;
+            padding-left: 20px;
+        }
+        
+        .strategy-summary li {
+            margin-bottom: 8px;
+        }
+        
+        /* New styles for favorites and underdogs */
+        .strong-favorite {
+            background-color: var(--favorite-color) !important;
+        }
+        
+        .strong-underdog {
+            background-color: var(--underdog-color) !important;
+        }
+        
+        .pending-result {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+        
+        /* Responsive table */
+        @media (max-width: 768px) {
+            table {
+                display: block;
+                overflow-x: auto;
+            }
+            
+            .stat-box {
+                min-width: 150px;
+            }
+        }
+        
+        /* Preformatted code styling */
+        pre {
+            background-color: #f5f5f5;
+            padding: 15px;
+            border-radius: 5px;
+            overflow-x: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 14px;
+            margin: 15px 0;
+        }
+        
+        /* Matchup cell styling */
+        .matchup-cell {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        
+        .team-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .team-name {
+            flex: 1;
+        }
+        
+        .odds-badge {
+            font-size: 12px;
+            padding: 2px 6px;
+            border-radius: 4px;
+            background-color: #e0e0e0;
+        }
+        
+        .ml-favorite {
+            background-color: var(--favorite-color);
+        }
+        
+        .ml-underdog {
+            background-color: var(--underdog-color);
+        }
+        
+        .double-chance-indicator {
+            background-color: var(--draw-color);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 5px;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Sports Picks Analyzer with Betting Strategies</h1>
+        <p>Upload an HTML file containing sports picks results to analyze predictions with betting strategy insights.</p>
+        
+        <div class="strategy-summary">
+            <h4>Betting Strategy Highlights</h4>
+            <ul>
+                <li><strong>Moneyline (ML):</strong> Strong favorites (-150 or lower) highlighted in blue, underdogs (+150 or higher) in red</li>
+                <li><strong>Run Line (RL):</strong> RL favorites (-1.5) at +120 to +150 offer value</li>
+                <li><strong>Totals:</strong> OVER bets work best when both teams have ML odds between -120 and +130</li>
+                <li><strong>Double Chance:</strong> Predictions count as correct if either the favorite wins or the game ends in a draw</li>
+            </ul>
+        </div>
+        
+        <div class="upload-section">
+            <h2>Upload File</h2>
+            <input type="file" id="fileInput" accept=".html,.htm">
+            <button id="analyzeBtn">Analyze Results</button>
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>Processing file...</p>
+            </div>
+        </div>
+        
+        <div class="results" id="resultsContainer">
+            <!-- Results will be displayed here -->
+        </div>
+    </div>
+
+    <script>
+        let allMatches = []; // Store all matches for filtering
+        let currentFilter = 'all'; // Track current filter
+        let doubleChanceMode = false; // Track double chance mode
+        
+        document.getElementById('analyzeBtn').addEventListener('click', analyzeFile);
+        
+        function analyzeFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select a file first.');
+                return;
+            }
+            
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            // Show loading indicator
+            loadingIndicator.style.display = 'block';
+            resultsContainer.innerHTML = '';
+            
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                const content = e.target.result;
+                const parser = new DOMParser();
+                const htmlDoc = parser.parseFromString(content, 'text/html');
+                
+                try {
+                    // Parse the matches
+                    allMatches = parseMatches(htmlDoc);
+                    
+                    // Display results
+                    displayResults(allMatches);
+                } catch (error) {
+                    resultsContainer.innerHTML = `
+                        <div class="error-message">
+                            <h3>Error Processing File</h3>
+                            <p>${error.message}</p>
+                            <p>Please check the file format and try again.</p>
+                        </div>
+                    `;
+                    console.error(error);
+                } finally {
+                    // Hide loading indicator
+                    loadingIndicator.style.display = 'none';
+                }
+            };
+            
+            reader.onerror = function() {
+                alert('Error reading file');
+                loadingIndicator.style.display = 'none';
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        function parseMatches(htmlDoc) {
+            const matches = [];
+            
+            // Find all match tables - they have a specific structure in the CapperTek HTML
+            const tables = htmlDoc.querySelectorAll('table[border="0"][cellpadding="2"][cellspacing="0"]');
+            
+            tables.forEach(table => {
+                // Skip tables that don't have the right structure
+                if (table.querySelectorAll('tr').length < 5) return;
+                
+                const match = {};
+                
+                // Extract teams and scores
+                const teamRows = table.querySelectorAll('tr:nth-child(2), tr:nth-child(3)');
+                
+                teamRows.forEach((row, index) => {
+                    const teamName = row.querySelector('a span')?.textContent.trim() || 
+                                     row.querySelector('a')?.textContent.trim() || 
+                                     row.querySelector('td')?.textContent.trim();
+                    
+                    // More flexible score detection
+                    let score = null;
+                    const scoreBadge = row.querySelector('td span.badge');
+                    if (scoreBadge) {
+                        score = parseInt(scoreBadge.textContent.trim());
+                    } else {
+                        // Try to find score in other elements
+                        const scoreText = row.textContent.match(/\d+/);
+                        if (scoreText) {
+                            score = parseInt(scoreText[0]);
+                        }
+                    }
+                    
+                    const isWinner = row.querySelector('img[src*="arrowWinner3"]') !== null || 
+                                     row.textContent.toLowerCase().includes('winner');
+                    
+                    if (teamName) {
+                        if (index === 0) {
+                            match.team1 = {
+                                name: teamName,
+                                score: score,
+                                isWinner: isWinner
+                            };
+                        } else {
+                            match.team2 = {
+                                name: teamName,
+                                score: score,
+                                isWinner: isWinner
+                            };
+                        }
+                    }
+                });
+                
+                // Check for draw (both teams have same score and neither is marked as winner)
+                match.isDraw = match.team1.score !== null && 
+                               match.team2.score !== null && 
+                               match.team1.score === match.team2.score && 
+                               !match.team1.isWinner && 
+                               !match.team2.isWinner;
+                
+                // Extract odds if available
+                const oddsRows = table.querySelectorAll('tr:nth-child(2) td[width="52"], tr:nth-child(3) td[width="52"]');
+                if (oddsRows.length >= 6) {
+                    match.odds = {
+                        team1ML: oddsRows[0].textContent.trim(),
+                        team1Spread: oddsRows[1].textContent.trim(),
+                        team1Total: oddsRows[2].textContent.trim(),
+                        team2ML: oddsRows[3].textContent.trim(),
+                        team2Spread: oddsRows[4].textContent.trim(),
+                        team2Total: oddsRows[5].textContent.trim()
+                    };
+                } else {
+                    // Try alternative odds detection
+                    const allCells = table.querySelectorAll('td');
+                    const potentialOdds = [];
+                    allCells.forEach(cell => {
+                        const text = cell.textContent.trim();
+                        if (text.match(/^[+-]\d+$/) || text.match(/^[+-]\d+\.\d+$/)) {
+                            potentialOdds.push(text);
+                        }
+                    });
+                    
+                    if (potentialOdds.length >= 6) {
+                        match.odds = {
+                            team1ML: potentialOdds[0],
+                            team1Spread: potentialOdds[1],
+                            team1Total: potentialOdds[2],
+                            team2ML: potentialOdds[3],
+                            team2Spread: potentialOdds[4],
+                            team2Total: potentialOdds[5]
+                        };
+                    }
+                }
+                
+                // Extract sport and date
+                const infoRow = table.querySelector('tr:nth-child(4)');
+                if (infoRow) {
+                    const sportImg = infoRow.querySelector('img');
+                    match.sport = sportImg ? sportImg.alt : 'Unknown Sport';
+                    
+                    const dateSpan = infoRow.querySelector('span.badge-light');
+                    if (dateSpan) {
+                        match.date = dateSpan.textContent.replace('FINAL (', '').replace(')', '').trim();
+                    } else {
+                        // Try to find date in other elements
+                        const dateMatch = infoRow.textContent.match(/\d{2}\/\d{2}\/\d{4}/);
+                        if (dateMatch) {
+                            match.date = dateMatch[0];
+                        }
+                    }
+                }
+                
+                // Only add if we have valid data
+                if (match.team1 && match.team2) {
+                    // Determine if the favorite won (original logic)
+                    const favoriteWon = determineFavoriteOutcome(match);
+                    
+                    // Determine if it's a draw (new logic for double chance)
+                    const isDraw = match.isDraw;
+                    
+                    // Set prediction correctness based on both conditions
+                    match.predictionCorrect = favoriteWon !== null ? favoriteWon : match.team1.isWinner || match.team2.isWinner;
+                    match.predictionCorrectDoubleChance = favoriteWon !== null ? (favoriteWon || isDraw) : match.team1.isWinner || match.team2.isWinner || isDraw;
+                    
+                    // Add strategy analysis
+                    match.strategy = analyzeBettingStrategy(match);
+                    
+                    // Add safety level for filtering
+                    match.safetyLevel = getSafetyLevel(match);
+                    
+                    // Identify strong favorites and underdogs
+                    match.team1.isStrongFavorite = isStrongFavorite(match.odds?.team1ML);
+                    match.team1.isStrongUnderdog = isStrongUnderdog(match.odds?.team1ML);
+                    match.team2.isStrongFavorite = isStrongFavorite(match.odds?.team2ML);
+                    match.team2.isStrongUnderdog = isStrongUnderdog(match.odds?.team2ML);
+                    
+                    // Add double chance strategy if applicable
+                    if (match.strategy) {
+                        match.strategy.push({
+                            type: 'DC',
+                            description: 'Double Chance (Win or Draw)',
+                            expected: 'Win or draw counts as correct',
+                            safety: 'moderate'
+                        });
+                    }
+                    
+                    matches.push(match);
+                }
+            });
+            
+            return matches;
+        }
+        
+        function isStrongFavorite(oddsStr) {
+            const odds = parseOdds(oddsStr);
+            return odds !== null && odds <= -150;
+        }
+        
+        function isStrongUnderdog(oddsStr) {
+            const odds = parseOdds(oddsStr);
+            return odds !== null && odds >= 150;
+        }
+        
+        function getSafetyLevel(match) {
+            if (!match.strategy || match.strategy.length === 0) return 'unknown';
+            
+            const safetyLevels = match.strategy.map(s => s.safety);
+            if (safetyLevels.includes('safe')) return 'safe';
+            if (safetyLevels.includes('moderate')) return 'moderate';
+            if (safetyLevels.includes('risky') || safetyLevels.includes('very risky')) return 'risky';
+            return 'unknown';
+        }
+        
+        function determineFavoriteOutcome(match) {
+            if (!match.odds) return null;
+            
+            // Check moneyline to determine favorite
+            const team1ML = parseOdds(match.odds.team1ML);
+            const team2ML = parseOdds(match.odds.team2ML);
+            
+            if (team1ML === null || team2ML === null) return null;
+            
+            // Team with lower (more negative) ML is the favorite
+            const favorite = team1ML < team2ML ? match.team1 : match.team2;
+            return favorite.isWinner;
+        }
+        
+        function parseOdds(oddsStr) {
+            if (!oddsStr) return null;
+            
+            // Extract the numeric value from odds string (e.g., "-132" from "-132")
+            const match = oddsStr.match(/-?\d+/);
+            return match ? parseInt(match[0]) : null;
+        }
+        
+        function analyzeBettingStrategy(match) {
+            if (!match.odds) return null;
+            
+            const strategies = [];
+            const safetyLevels = [];
+            
+            // Moneyline analysis
+            const team1ML = parseOdds(match.odds.team1ML);
+            const team2ML = parseOdds(match.odds.team2ML);
+            
+            if (team1ML !== null && team2ML !== null) {
+                const favoriteML = Math.min(team1ML, team2ML);
+                const underdogML = Math.max(team1ML, team2ML);
+                
+                // Moneyline strategy
+                if (favoriteML <= -150) {
+                    strategies.push({
+                        type: 'ML',
+                        description: 'Strong Favorite (-150 or lower)',
+                        expected: '5+ runs expected',
+                        safety: favoriteML <= -200 ? 'safe' : 'moderate'
+                    });
+                } else if (favoriteML <= -120) {
+                    strategies.push({
+                        type: 'ML',
+                        description: 'Moderate Favorite (-120 to -150)',
+                        expected: '4-5 runs expected',
+                        safety: 'moderate'
+                    });
+                } else if (underdogML <= +140) {
+                    strategies.push({
+                        type: 'ML',
+                        description: 'Underdog (+100 to +140)',
+                        expected: '3-4 runs expected',
+                        safety: 'risky'
+                    });
+                } else {
+                    strategies.push({
+                        type: 'ML',
+                        description: 'Heavy Underdog (+150 or higher)',
+                        expected: '≤3 runs expected',
+                        safety: 'very risky'
+                    });
+                }
+                
+                // Run Line analysis
+                const favoriteSpread = team1ML < team2ML ? match.odds.team1Spread : match.odds.team2Spread;
+                const spreadOdds = parseOdds(favoriteSpread);
+                
+                if (spreadOdds !== null) {
+                    if (spreadOdds >= 120) {
+                        strategies.push({
+                            type: 'RL',
+                            description: 'RL Favorite (-1.5) at good odds',
+                            expected: 'Value bet at +' + spreadOdds,
+                            safety: 'moderate'
+                        });
+                    } else if (spreadOdds <= -140) {
+                        strategies.push({
+                            type: 'RL',
+                            description: 'RL Favorite (-1.5) overpriced',
+                            expected: 'Avoid at ' + spreadOdds,
+                            safety: 'risky'
+                        });
+                    }
+                    
+                    const underdogSpread = team1ML > team2ML ? match.odds.team1Spread : match.odds.team2Spread;
+                    const underdogSpreadOdds = parseOdds(underdogSpread);
+                    
+                    if (underdogSpreadOdds !== null) {
+                        if (underdogSpreadOdds >= -130) {
+                            strategies.push({
+                                type: 'RL',
+                                description: 'RL Underdog (+1.5) safe',
+                                expected: 'Good coverage at ' + underdogSpreadOdds,
+                                safety: 'safe'
+                            });
+                        } else if (underdogSpreadOdds <= -150) {
+                            strategies.push({
+                                type: 'RL',
+                                description: 'RL Underdog (+1.5) risky',
+                                expected: 'Low payout at ' + underdogSpreadOdds,
+                                safety: 'risky'
+                            });
+                        }
+                    }
+                }
+                
+                // Total runs analysis
+                if (Math.abs(team1ML) <= 130 && Math.abs(team2ML) <= 130) {
+                    strategies.push({
+                        type: 'TOTAL',
+                        description: 'Good OVER candidate',
+                        expected: 'Both teams moderately priced',
+                        safety: 'moderate'
+                    });
+                }
+                
+                if (underdogML >= 150) {
+                    strategies.push({
+                        type: 'TOTAL',
+                        description: 'Potential UNDER',
+                        expected: 'Heavy underdog likely low scoring',
+                        safety: 'moderate'
+                    });
+                }
+            }
+            
+            return strategies.length > 0 ? strategies : null;
+        }
+        
+        function displayResults(matches) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            if (matches.length === 0) {
+                resultsContainer.innerHTML = '<p>No matches found in the uploaded file.</p>';
+                return;
+            }
+            
+            // Calculate overall stats
+            const correctPredictions = matches.filter(m => doubleChanceMode ? m.predictionCorrectDoubleChance : m.predictionCorrect).length;
+            const incorrectPredictions = matches.length - correctPredictions;
+            const accuracy = (correctPredictions / matches.length * 100).toFixed(1);
+            
+            // Create summary
+            let html = `
+                <h2>Analysis Summary</h2>
+                <div class="filter-buttons">
+                    <button id="filterAll" class="active">All Bets</button>
+                    <button id="filterSafe">Safe Bets Only</button>
+                    <button id="filterFavorites">Strong Favorites</button>
+                    <button id="filterUnderdogs">Strong Underdogs</button>
+                    <button id="toggleDoubleChance" class="${doubleChanceMode ? 'active' : ''}">Double Chance Mode</button>
+                </div>
+                <div class="summary-stats">
+                    <div class="stat-box">
+                        <div class="stat-title">Total Matches</div>
+                        <div class="stat-value">${matches.length}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">Correct Predictions</div>
+                        <div class="stat-value correct">${correctPredictions}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">Incorrect Predictions</div>
+                        <div class="stat-value incorrect">${incorrectPredictions}</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">Accuracy</div>
+                        <div class="stat-value ${getAccuracyClass(accuracy)}">${accuracy}%</div>
+                    </div>
+                </div>
+                ${doubleChanceMode ? '<p class="double-chance-indicator" style="margin-bottom: 20px;">Double Chance Mode: Draws count as correct predictions</p>' : ''}
+            `;
+            
+            // Group matches by sport
+            const matchesBySport = {};
+            matches.forEach(match => {
+                if (!matchesBySport[match.sport]) {
+                    matchesBySport[match.sport] = [];
+                }
+                matchesBySport[match.sport].push(match);
+            });
+            
+            // Add matches grouped by sport
+            for (const sport in matchesBySport) {
+                const sportMatches = matchesBySport[sport];
+                const sportCorrect = sportMatches.filter(m => doubleChanceMode ? m.predictionCorrectDoubleChance : m.predictionCorrect).length;
+                const sportAccuracy = (sportCorrect / sportMatches.length * 100).toFixed(1);
+                
+                html += `
+                    <div class="sport-section">
+                        <h3>${sport} Results (${sportMatches.length} matches)</h3>
+                        <div class="summary-stats">
+                            <div class="stat-box">
+                                <div class="stat-title">Correct</div>
+                                <div class="stat-value correct">${sportCorrect}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-title">Incorrect</div>
+                                <div class="stat-value incorrect">${sportMatches.length - sportCorrect}</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-title">Accuracy</div>
+                                <div class="stat-value ${getAccuracyClass(sportAccuracy)}">${sportAccuracy}%</div>
+                            </div>
+                        </div>
+                        
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Matchup</th>
+                                    <th>Score</th>
+                                    <th>Odds (ML)</th>
+                                    <th>Prediction</th>
+                                    <th>Betting Strategies</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+                
+                sportMatches.forEach(match => {
+                    const winner = match.team1.isWinner ? match.team1 : match.team2;
+                    const loser = match.team1.isWinner ? match.team2 : match.team1;
+                    const favorite = determineFavorite(match);
+                    
+                    // Determine safety class based on strategies
+                    let safetyClass = '';
+                    if (match.strategy) {
+                        const safetyLevels = match.strategy.map(s => s.safety);
+                        if (safetyLevels.includes('safe')) {
+                            safetyClass = 'safe-bet';
+                        } else if (safetyLevels.includes('moderate')) {
+                            safetyClass = 'moderate-bet';
+                        } else if (safetyLevels.includes('risky') || safetyLevels.includes('very risky')) {
+                            safetyClass = 'risky-bet';
+                        }
+                    }
+                    
+                    // Add draw class if it's a draw
+                    if (match.isDraw) {
+                        safetyClass += ' draw';
+                    }
+                    
+                    // Format strategy tags
+                    let strategyHTML = 'N/A';
+                    if (match.strategy && match.strategy.length > 0) {
+                        strategyHTML = '';
+                        match.strategy.forEach(strategy => {
+                            const tagClass = `tag-${strategy.type.toLowerCase()}`;
+                            const tooltipContent = `<strong>${strategy.description}</strong><br>${strategy.expected}`;
+                            
+                            strategyHTML += `
+                                <div class="strategy-tooltip">
+                                    <span class="strategy-tag ${tagClass}">${strategy.type}</span>
+                                    <span class="tooltiptext">${tooltipContent}</span>
+                                </div>
+                            `;
+                        });
+                    }
+                    
+                    // Format score display
+                    let scoreDisplay = 'Pending';
+                    if (winner.score !== null && loser.score !== null) {
+                        if (match.isDraw) {
+                            scoreDisplay = `<strong>${winner.score}-${loser.score} (Draw)</strong>`;
+                        } else {
+                            scoreDisplay = `<strong>${winner.score}</strong>-${loser.score}`;
+                        }
+                    } else if (winner.score !== null) {
+                        scoreDisplay = `<strong>${winner.score}</strong>-<span class="pending-result">Pending</span>`;
+                    } else if (loser.score !== null) {
+                        scoreDisplay = `<span class="pending-result">Pending</span>-${loser.score}`;
+                    } else {
+                        scoreDisplay = '<span class="pending-result">Pending</span>';
+                    }
+                    
+                    // Format matchup with ML indicators
+                    const team1ML = parseOdds(match.odds?.team1ML);
+                    const team2ML = parseOdds(match.odds?.team2ML);
+                    
+                    const team1MLClass = team1ML <= -150 ? 'ml-favorite' : team1ML >= 150 ? 'ml-underdog' : '';
+                    const team2MLClass = team2ML <= -150 ? 'ml-favorite' : team2ML >= 150 ? 'ml-underdog' : '';
+                    
+                    const team1MLDisplay = match.odds?.team1ML ? `<span class="odds-badge ${team1MLClass}">${match.odds.team1ML}</span>` : '';
+                    const team2MLDisplay = match.odds?.team2ML ? `<span class="odds-badge ${team2MLClass}">${match.odds.team2ML}</span>` : '';
+                    
+                    // Determine prediction correctness based on current mode
+                    const isCorrect = doubleChanceMode ? match.predictionCorrectDoubleChance : match.predictionCorrect;
+                    
+                    html += `
+                        <tr class="${safetyClass}">
+                            <td>${match.date || 'N/A'}</td>
+                            <td>
+                                <div class="matchup-cell">
+                                    <div class="team-row">
+                                        <span class="team-name ${match.team1.isWinner ? 'winner' : ''} ${match.team1.isStrongFavorite ? 'strong-favorite' : ''} ${match.team1.isStrongUnderdog ? 'strong-underdog' : ''}">
+                                            ${match.team1.name}
+                                        </span>
+                                        ${team1MLDisplay}
+                                    </div>
+                                    <div class="team-row">
+                                        <span class="team-name ${match.team2.isWinner ? 'winner' : ''} ${match.team2.isStrongFavorite ? 'strong-favorite' : ''} ${match.team2.isStrongUnderdog ? 'strong-underdog' : ''}">
+                                            ${match.team2.name}
+                                        </span>
+                                        ${team2MLDisplay}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                ${scoreDisplay}
+                            </td>
+                            <td>
+                                <div class="matchup-cell">
+                                    <div class="team-row">
+                                        <span>${match.team1.name}:</span>
+                                        <span class="${team1MLClass}">${match.odds?.team1ML || 'N/A'}</span>
+                                    </div>
+                                    <div class="team-row">
+                                        <span>${match.team2.name}:</span>
+                                        <span class="${team2MLClass}">${match.odds?.team2ML || 'N/A'}</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="${isCorrect ? 'correct' : 'incorrect'}">
+                                ${isCorrect ? '✓ Correct' : '✗ Incorrect'}
+                                ${favorite ? `<br><small>(${favorite} was favored)</small>` : ''}
+                                ${match.isDraw ? '<span class="double-chance-indicator">Draw</span>' : ''}
+                            </td>
+                            <td>
+                                ${strategyHTML}
+                            </td>
+                        </tr>
+                    `;
+                });
+                
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+            
+            // Add strategy helper functions
+            html += `
+                <div class="strategy-summary">
+                    <h4>Betting Strategy Helper Functions</h4>
+                    <div>
+                        <p><strong>Predict runs based on ML odds:</strong></p>
+                        <pre>
+function predictRuns(mlOdds) {
+  if (mlOdds <= -150) return "5+ runs";
+  if (mlOdds <= -120) return "4-5 runs";
+  if (mlOdds <= +130) return "3-4 runs";
+  return "≤3 runs";
+}</pre>
+                    </div>
+                    <div>
+                        <p><strong>RL Cover Probability:</strong></p>
+                        <pre>
+function rlCoverProbability(isFavorite, rlOdds) {
+  if (isFavorite && rlOdds >= +120) return "High cover chance";
+  if (!isFavorite && rlOdds >= -130) return "Likely cover";
+  return "Risky";
+}</pre>
+                    </div>
+                    <div>
+                        <p><strong>Double Chance Check:</strong></p>
+                        <pre>
+function isDoubleChanceWin(favoriteWon, isDraw) {
+  // Returns true if either favorite won or game was draw
+  return favoriteWon || isDraw;
+}</pre>
+                    </div>
+                </div>
+            `;
+            
+            resultsContainer.innerHTML = html;
+            
+            // Add event listeners for filter buttons
+            document.getElementById('filterAll').addEventListener('click', () => applyFilter('all'));
+            document.getElementById('filterSafe').addEventListener('click', () => applyFilter('safe'));
+            document.getElementById('filterFavorites').addEventListener('click', () => applyFilter('favorites'));
+            document.getElementById('filterUnderdogs').addEventListener('click', () => applyFilter('underdogs'));
+            document.getElementById('toggleDoubleChance').addEventListener('click', toggleDoubleChance);
+        }
+        
+        function toggleDoubleChance() {
+            doubleChanceMode = !doubleChanceMode;
+            document.getElementById('toggleDoubleChance').classList.toggle('active', doubleChanceMode);
+            applyFilter(currentFilter);
+        }
+        
+        function applyFilter(filterType) {
+            currentFilter = filterType;
+            
+            // Update button states
+            document.getElementById('filterAll').classList.toggle('active', filterType === 'all');
+            document.getElementById('filterSafe').classList.toggle('active', filterType === 'safe');
+            document.getElementById('filterFavorites').classList.toggle('active', filterType === 'favorites');
+            document.getElementById('filterUnderdogs').classList.toggle('active', filterType === 'underdogs');
+            
+            // Filter matches
+            let filteredMatches = allMatches;
+            if (filterType === 'safe') {
+                filteredMatches = allMatches.filter(match => match.safetyLevel === 'safe');
+            } else if (filterType === 'favorites') {
+                filteredMatches = allMatches.filter(match => 
+                    (match.team1.isStrongFavorite || match.team2.isStrongFavorite)
+                );
+            } else if (filterType === 'underdogs') {
+                filteredMatches = allMatches.filter(match => 
+                    (match.team1.isStrongUnderdog || match.team2.isStrongUnderdog)
+                );
+            }
+            
+            // Re-display results with filtered matches
+            displayResults(filteredMatches);
+        }
+        
+        function determineFavorite(match) {
+            if (!match.odds) return null;
+            
+            const team1ML = parseOdds(match.odds.team1ML);
+            const team2ML = parseOdds(match.odds.team2ML);
+            
+            if (team1ML === null || team2ML === null) return null;
+            
+            return team1ML < team2ML ? match.team1.name : match.team2.name;
+        }
+        
+        function getAccuracyClass(accuracy) {
+            accuracy = parseFloat(accuracy);
+            if (accuracy >= 70) return 'accuracy-high';
+            if (accuracy >= 50) return 'accuracy-medium';
+            return 'accuracy-low';
+        }
+    </script>
+</body>
+</html>
